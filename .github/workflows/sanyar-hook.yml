@@ -5,7 +5,7 @@ on:
       operation:
         description: Check, enable or remove the Sanyar webhook
         type: choice
-        options: [inspect, connect, check, disconnect]
+        options: [inspect, preflight, connect, check, disconnect]
         required: true
 permissions: {}
 concurrency: sanyar-telegram-deploy
@@ -37,11 +37,12 @@ jobs:
           assert info['url'] in ('',url), 'Another webhook is active'
           if op=='disconnect':
               if info['url']==url: assert bot('deleteWebhook',drop_pending_updates='false')
-          elif op in ('connect','check'):
+          elif op in ('preflight','connect','check'):
               c=http.client.HTTPSConnection('sanyar.co',timeout=20)
               c.request('POST','/telegram/webhook/','{}',{'Content-Type':'application/json','X-Telegram-Bot-Api-Secret-Token':key})
               r=c.getresponse()
               assert r.status==200 and r.read()==b'ok', 'Host check failed'
+              if op=='preflight': raise SystemExit(0)
               if op=='connect':
                   assert bot('setWebhook',url=url,secret_token=key,max_connections=4,allowed_updates='["message","callback_query"]',drop_pending_updates='false')
               info=bot('getWebhookInfo')
