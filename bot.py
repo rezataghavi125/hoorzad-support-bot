@@ -429,7 +429,7 @@ async def support_page(update: Update, context: ContextTypes.DEFAULT_TYPE, query
         "<b>مسیرهای پشتیبانی:</b>\n"
         "1️⃣ <b>مکاتبه در پرونده فعال:</b> اگر پرونده ثبت‌شده دارید، پیام خود را مستقیم در همان پرونده برای کارشناس مسئول بفرستید تا در سوابق ثبت شود.\n"
         "2️⃣ <b>راهنمای خدمات و مدارک:</b> پیش از تشکیل پرونده، مدارک، مقایسه انواع COMPANY و برآورد هزینه را بررسی کنید.\n"
-        "3️⃣ <b>پیام به پشتیبانی از همین ربات:</b> درخواست شما ثبت و برای تیم پشتیبانی ارسال می‌شود.\n\n"
+        "3️⃣ <b>پیام به پشتیبانی از همین ربات:</b> درخواست شما با شماره پیگیری ثبت می‌شود و مسیر پاسخ رسمی به شما اعلام می‌گردد.\n\n"
         "📌 برای پیگیری وضعیت، شماره پرونده و شماره همراه=self کافی است؛ از طریق ربات به مدارک هویتی دسترسی نداریم."
     ).replace("COMPANY", "شرکت").replace("self", "خودتان")
     markup = kb([
@@ -517,17 +517,25 @@ async def ticket_received(update: Update, context: ContextTypes.DEFAULT_TYPE, te
     user = update.effective_user
     name = " ".join(filter(None, [user.first_name, user.last_name])) or "کاربر"
     ticket_id = save_ticket(chat_id, name, text)
+    logger.info("Support ticket %s from chat_id=%s (%s)", ticket_id, chat_id, name)
     clear_state(chat_id)
+    followup = (
+        "پیام شما برای اپراتور ربات ارسال شد و در ساعات رسیدگی پاسخ داده می‌شود. "
+        if ADMIN_CHAT_ID
+        else "برای تضمین پاسخ رسمی و ثبت در سوابق پرونده، حتماً پیام خود را در "
+        + link("بخش تماس سامانه", f"{SITE}/#/contact")
+        + " یا داخل پرونده فعال خود ارسال کنید. "
+    )
     await send_or_edit(
         update,
         context,
         f"✅ <b>پیام شما ثبت شد</b>\n\n"
         f"شماره پیگیری: <code>{ticket_id}</code>\n"
         f"متن: {esc(text[:600])}\n\n"
-        "تیم پشتیبانی در ساعات رسیدگی پاسخ خواهد داد. "
-        "برای پیگیری پرونده ثبتی خود می‌توانید از "
+        + followup
+        + "برای پیگیری پرونده ثبتی خود از "
         + link("بخش پیگیری سامانه", f"{SITE}/#/tracking")
-        + " هم استفاده کنید.",
+        + " هم می‌توانید استفاده کنید.",
         main_menu(),
     )
     if ADMIN_CHAT_ID:
@@ -652,6 +660,7 @@ async def cmd_reply(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     query = update.callback_query
     chat_id = update.effective_chat.id
+    logger.info("Callback chat_id=%s data=%s", chat_id, query.data)
     cb = query.data or ""
 
     if cb == "menu":
@@ -759,6 +768,7 @@ def route_text(text: str) -> str | None:
 
 async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     chat_id = update.effective_chat.id
+    logger.info("Message chat_id=%s user=%s", chat_id, update.effective_user.username)
     text = (update.message.text or "").strip()
     if not text:
         return
