@@ -1,0 +1,21 @@
+[Unit]
+Description=SanyarCo Telegram Bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=sanyarbot
+Group=sanyarbot
+WorkingDirectory=/opt/sanyarcobot
+EnvironmentFile=/opt/sanyarcobot/.env
+ExecStart=/opt/sanyarcobot/.venv/bin/python -u /opt/sanyarcobot/bot.py
+Restart=always
+RestartSec=5
+KillMode=mixed
+TimeoutStopSec=15
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
