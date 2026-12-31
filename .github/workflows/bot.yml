@@ -29,9 +29,9 @@ jobs:
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           ADMIN_CHAT_ID: ${{ secrets.ADMIN_CHAT_ID }}
-          BOT_RUN_SECONDS: '21000'
+          BOT_RUN_SECONDS: '21300'
         run: |
-          deadline=$((SECONDS + 21300))
+          deadline=$((SECONDS + 21450))
           while [ $SECONDS -lt $deadline ]; do
             python bot.py || echo "Bot exited unexpectedly; restarting in 6s..."
             sleep 6
