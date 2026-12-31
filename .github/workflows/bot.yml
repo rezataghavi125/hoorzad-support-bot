@@ -1,0 +1,38 @@
+name: Hoorzad Support Bot
+
+on:
+  schedule:
+    # Every 6 hours at :07 UTC; each session runs ~5h50m, leaving a short overlap-free gap.
+    - cron: '7 */6 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: hoorzad-telegram-bot
+  cancel-in-progress: false
+
+jobs:
+  bot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run bot 24/7 session with auto-restart
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          ADMIN_CHAT_ID: ${{ secrets.ADMIN_CHAT_ID }}
+          BOT_RUN_SECONDS: '21000'
+        run: |
+          deadline=$((SECONDS + 21300))
+          while [ $SECONDS -lt $deadline ]; do
+            python bot.py || echo "Bot exited unexpectedly; restarting in 2s..."
+            sleep 2
+          done
