@@ -1,0 +1,54 @@
+name: Apply Hourzad bot identity
+on:
+  workflow_dispatch:
+    inputs:
+      jpg:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Apply and verify Hourzad profile
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          JPG: ${{ inputs.jpg }}
+        run: |
+          python3 - <<'PY'
+          import base64,gzip,os,json,http.client,urllib.parse,hashlib
+          image=gzip.decompress(base64.b64decode(os.environ['JPG']))
+          assert hashlib.sha256(image).hexdigest()=='c860920d380d5fa0e2d40d420a54c746a866346a5c3af9d101cd5ac3f8e7f1f9'
+          def api(method,**data):
+              c=http.client.HTTPSConnection('api.telegram.org',timeout=30)
+              typ='application/x-www-form-urlencoded'
+              if method=='setMyProfilePhoto':
+                  typ='multipart/form-data; boundary=HourzadForm'
+                  raw=b'--HourzadForm\r\nContent-Disposition: form-data; name="photo"\r\n\r\n{"type":"static","photo":"attach://image"}\r\n--HourzadForm\r\nContent-Disposition: form-data; name="image"; filename="hourzad.jpg"\r\nContent-Type: image/jpeg\r\n\r\n'+image+b'\r\n--HourzadForm--\r\n'
+              else:raw=urllib.parse.urlencode(data)
+              c.request('POST','/bot'+os.environ['BOT_TOKEN']+'/'+method,raw,{'Content-Type':typ})
+              d=json.loads(c.getresponse().read())
+              if not d.get('ok'):raise ValueError(method,d.get('description','')[:95])
+              return d['result']
+          me=api('getMe')
+          assert me['username'].lower()=='sanyarcobot'
+          def photo():
+              pics=api('getUserProfilePhotos',user_id=me['id'],limit=1)['photos']
+              return pics[0][-1]['file_unique_id'] if pics else None
+          old=photo()
+          for lang in ['','fa','en']:
+              assert api('setMyName',name='هورزاد',language_code=lang)
+              assert api('getMyName',language_code=lang)['name']=='هورزاد'
+          print('name verified')
+          assert api('setMyProfilePhoto')
+          print('photo set')
+          assert photo() and photo()!=old
+          print('new profile photo verified')
+          for lang in ['','fa','en']:
+              for kind,key in [('Description','description'),('ShortDescription','short_description')]:
+                  text=api('getMy'+kind,language_code=lang)[key]
+                  if 'سانیار' in text or 'Sanyar' in text:
+                      api('setMy'+kind,language_code=lang,**{key:text.replace('سانیار','هورزاد').replace('Sanyar','Hourzad')})
+          assert api('getWebhookInfo')['url']=='https://sanyar.co/telegram/webhook/'
+          PY
