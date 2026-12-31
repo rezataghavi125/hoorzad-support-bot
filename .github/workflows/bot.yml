@@ -33,6 +33,6 @@ jobs:
         run: |
           deadline=$((SECONDS + 21300))
           while [ $SECONDS -lt $deadline ]; do
-            python bot.py || echo "Bot exited unexpectedly; restarting in 2s..."
-            sleep 2
+            python bot.py || echo "Bot exited unexpectedly; restarting in 6s..."
+            sleep 6
           done
