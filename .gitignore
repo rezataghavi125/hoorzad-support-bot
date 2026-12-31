@@ -1,0 +1,9 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+venv/
+logs/
+_gen_data.py
+_upload_github.py
+hourzad_snapshot.json
