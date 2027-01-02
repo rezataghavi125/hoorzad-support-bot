@@ -21,7 +21,14 @@ def post(url, body, headers=None):
 
 
 def main():
-    items = post(SITE, {}, {'X-Sabt-Key': KEY})['items']
+    try:
+        items = post(SITE, {}, {'X-Sabt-Key': KEY})['items']
+    except urllib.error.HTTPError:
+        raise
+    except OSError:
+        # مسیر خارج از ایران به هاست گاهی قطع است؛ نوبت بعد دوباره امتحان می‌شود.
+        print('site unreachable, retry next run')
+        return
     done = []
     failed = 0
     for i in items:
