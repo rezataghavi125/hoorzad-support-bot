@@ -1,0 +1,23 @@
+name: sabt-notify
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sabt-notify
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 notify.py
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
